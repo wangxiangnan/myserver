@@ -1,0 +1,50 @@
+# 生产模式：独立编排文件（非 override）。
+# 原因：compose 多文件合并时 volumes/ports 是追加合并，
+# dev 文件中的源码挂载 (.:/app) 和端口无法被 override 移除，容易踩坑。
+# 启动：docker compose -f docker-compose.prod.yaml up --build
+services:
+  myserver:
+    build:
+      context: .
+      target: prod
+    image: myserver-server:prod    # 显式 tag：避免覆盖 dev 构建的镜像
+    networks:
+      - backend
+    environment:
+      - NODE_ENV=production
+    expose:
+      - "3000"               # 仅网络内可见，不发布到宿主机
+    depends_on:
+      mysql:
+        condition: service_started
+
+  client:
+    build:
+      context: ./client
+      target: prod           # 多阶段产物：nginx + dist
+    image: myserver-client:prod    # 显式 tag：避免覆盖 dev 构建的镜像
+    networks:
+      - backend
+    ports:
+      - "8080:80"
+    depends_on:
+      myserver:
+        condition: service_started
+
+  mysql:
+    image: mysql:9.7.2
+    volumes:
+      - "mysql-data:/var/lib/mysql"
+    # 生产不发布 3306 到宿主机
+    environment:
+      - MYSQL_ROOT_PASSWORD=my-secret-pw
+    networks:
+      - backend
+
+volumes:
+  mysql-data:
+    driver: local
+
+networks:
+  backend:
+    driver: bridge

@@ -1,0 +1,57 @@
+services:
+  myserver:
+    build:
+      context: .
+      target: dev
+    volumes:
+      - .:/app
+      - /app/node_modules
+    networks:
+      - backend
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=development
+    depends_on:
+      mysql:
+        condition: service_started
+
+  # 前端开发服务（Vite dev server + HMR）
+  client:
+    build:
+      context: ./client
+      target: dev
+    volumes:
+      - ./client:/app        # 源码挂载，HMR 生效
+      - /app/node_modules    # 匿名卷：保住镜像内 Linux 依赖，防 Windows 原生二进制污染
+    networks:
+      - backend
+    ports:
+      - "5173:5173"
+    environment:
+      - NODE_ENV=development
+      - API_PROXY_TARGET=http://myserver:3000   # vite.config.ts 读取：compose 网络内服务名寻址
+      - CHOKIDAR_USEPOLLING=true                # Windows bind mount 下文件变更事件不可靠，需轮询
+    depends_on:
+      myserver:
+        condition: service_started
+  
+  # mysql
+  mysql:
+    image: mysql:9.7.2
+    volumes:
+      - "mysql-data:/var/lib/mysql"
+    ports:
+      - "3306:3306"
+    environment:
+      - MYSQL_ROOT_PASSWORD=my-secret-pw
+    networks:
+      - backend
+volumes:
+  mysql-data:
+    driver: local
+
+networks:
+  backend:
+    driver: bridge
+  

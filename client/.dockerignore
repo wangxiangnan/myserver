@@ -1,0 +1,24 @@
+# 依赖与构建产物（容器内重新安装/构建）
+node_modules
+dist
+dist-ssr
+
+# 环境变量（安全）
+.env
+.env.*
+
+# 版本控制与 IDE
+.git
+.gitignore
+.vscode
+.idea
+
+# Docker 相关
+Dockerfile*
+docker-compose*.yml
+.dockerignore
+
+# 日志与杂项
+npm-debug.log*
+*.local
+.DS_Store
